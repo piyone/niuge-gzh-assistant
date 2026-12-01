@@ -1,5 +1,6 @@
 // 测试环境 chrome API shim:在普通网页里模拟 chrome.storage / runtime
 (() => {
+  window.__MOPAI_TEST__ = true;
   const syncStore = {};
   const localStore = {};
   const changeListeners = [];

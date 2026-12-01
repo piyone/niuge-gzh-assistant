@@ -129,6 +129,12 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
 
   // ---------------- 编辑器定位与注入 ----------------
 
+  function isArticlePage() {
+    if (window.__MOPAI_TEST__) return true;
+    const path = location.pathname;
+    return /^\/cgi-bin\/appmsg/.test(path) || /^\/s(\/|$)/.test(path);
+  }
+
   function findEditor() {
     const isTitleEl = (el) => {
       const sig = ((el.id || '') + ' ' + (el.className || '')).toLowerCase().trim();
@@ -964,7 +970,7 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
   ];
 
   function ensureFab() {
-    if (fabEl || !settings.fabEnabled) return;
+    if (fabEl || !settings.fabEnabled || !isArticlePage()) return;
     fabEl = document.createElement('div');
     fabEl.className = 'mopai-fab';
     fabEl.innerHTML = `<span>${NIU_MARK_IMG}</span>`;
