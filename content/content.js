@@ -135,6 +135,11 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
     return /^\/cgi-bin\/appmsg/.test(path) || /^\/s(\/|$)/.test(path);
   }
 
+  function isArticleEditorPage() {
+    if (window.__MOPAI_TEST__) return true;
+    return /^\/cgi-bin\/appmsg/.test(location.pathname);
+  }
+
   function findEditor() {
     const isTitleEl = (el) => {
       const sig = ((el.id || '') + ' ' + (el.className || '')).toLowerCase().trim();
@@ -1148,7 +1153,7 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
   }
 
   function ensureToolbar() {
-    if (!settings || settings.toolbarEnabled === false) {
+    if (!settings || settings.toolbarEnabled === false || !isArticleEditorPage()) {
       clearPinnedToolbarHost();
       toolbarEl?.remove();
       toolbarEl = null;
@@ -1186,7 +1191,7 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
   }
 
   function startToolbarObserver() {
-    if (!settings || settings.toolbarEnabled === false || toolbarObserver) return;
+    if (!settings || settings.toolbarEnabled === false || !isArticleEditorPage() || toolbarObserver) return;
     ensureToolbar();
     toolbarObserver = new MutationObserver(scheduleToolbarMount);
     toolbarObserver.observe(document.body, { childList: true, subtree: true });
