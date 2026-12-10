@@ -259,13 +259,9 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
       const win = doc.defaultView || window;
       const sel = win.getSelection();
       if (!sel || !sel.rangeCount) return false;
-      const actual = sel.getRangeAt(0);
-      const expected = doc.createRange();
-      expected.selectNodeContents(ed);
-      return actual.startContainer === expected.startContainer &&
-        actual.startOffset === expected.startOffset &&
-        actual.endContainer === expected.endContainer &&
-        actual.endOffset === expected.endOffset;
+      const range = sel.getRangeAt(0);
+      if (range.collapsed) return false;
+      return ed === range.commonAncestorContainer || ed.contains(range.commonAncestorContainer);
     } catch (e) {
       return false;
     }
@@ -279,25 +275,29 @@ await mopai.inject(article.html); // 直接注入公众号编辑器
     try {
       if (typeof doc.execCommand === 'function') doc.execCommand('selectAll');
     } catch (e) { /* 继续用 DOM Range */ }
-    try {
-      const win = doc.defaultView || window;
-      const sel = win.getSelection();
-      const range = doc.createRange();
-      range.selectNodeContents(ed);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      return selectionCoversEditor(ed);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  async function waitForEditorSelection(ed, timeout = 600) {
-    const deadline = Date.now() + timeout;
-    while (!selectionCoversEditor(ed) && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+    if (!selectionCoversEditor(ed)) {
+      try {
+        const win = doc.defaultView || window;
+        const sel = win.getSelection();
+        const range = doc.createRange();
+        range.selectNodeContents(ed);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) { return false; }
     }
     return selectionCoversEditor(ed);
+  }
+
+  async function waitForEditorSelection(ed, timeout = 800) {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      if (selectionCoversEditor(ed)) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        if (selectionCoversEditor(ed)) return true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+    return false;
   }
 
   const INJECTION_STYLE_PROPS = [
